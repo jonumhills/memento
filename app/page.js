@@ -1,69 +1,74 @@
-import Image from "next/image";
+"use client";
+
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import CaptureFlow from "@/components/CaptureFlow";
+import Gallery from "@/components/Gallery";
+import { loadMemories, addMemory, patchMemory, SEED_MEMORY } from "@/lib/localStore";
 
 export default function Home() {
+  const [memories, setMemories] = useState([]);
+  const [flowOpen, setFlowOpen] = useState(false);
+
+  useEffect(() => {
+    const existing = loadMemories();
+    if (existing.length === 0) {
+      setMemories(addMemory(SEED_MEMORY));
+    } else {
+      setMemories(existing);
+    }
+  }, []);
+
+  function handleComplete(memory) {
+    const updated = patchMemory(memory.id, memory);
+    const withNew = updated.some((m) => m.id === memory.id)
+      ? updated
+      : addMemory(memory);
+    setMemories(withNew);
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.js
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <main className="flex-1 grain">
+      <section className="flex flex-col items-center justify-center text-center px-4 pt-28 pb-20">
+        <motion.p
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="font-mono text-primary text-xs sm:text-sm uppercase tracking-[0.2em] mb-5"
+        >
+          Events end. Memories shouldn’t.
+        </motion.p>
+        <motion.h1
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.05 }}
+          className="font-display text-5xl sm:text-7xl font-bold tracking-tight text-glow"
+        >
+          Memento
+        </motion.h1>
+        <motion.p
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="mt-4 text-fg/60 text-lg max-w-md"
+        >
+          Turn experiences into memories.
+        </motion.p>
+        <motion.button
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.18 }}
+          onClick={() => setFlowOpen(true)}
+          className="mt-10 px-8 py-4 rounded-full bg-primary text-on-primary font-display font-semibold text-lg hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] transition cursor-pointer"
+        >
+          Capture a Memory
+        </motion.button>
+      </section>
+
+      <Gallery memories={memories} />
+
+      {flowOpen && (
+        <CaptureFlow onComplete={handleComplete} onClose={() => setFlowOpen(false)} />
+      )}
+    </main>
   );
 }
