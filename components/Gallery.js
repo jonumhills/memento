@@ -7,7 +7,7 @@ export default function Gallery({ memories }) {
   return (
     <section className="w-full max-w-5xl mx-auto px-4 pb-24">
       <h2 className="font-mono text-xs uppercase tracking-widest text-fg/40 mb-5">
-        Your mementos
+        Mementos from DevFest DC
       </h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {memories.map((m, i) => (

@@ -5,6 +5,9 @@ import { motion } from "framer-motion";
 import CaptureFlow from "@/components/CaptureFlow";
 import Gallery from "@/components/Gallery";
 import { loadMemories, addMemory, patchMemory, SEED_MEMORY } from "@/lib/localStore";
+import { fetchRemoteMemories, mergeMemories } from "@/lib/remoteStore";
+
+const POLL_MS = 6000;
 
 export default function Home() {
   const [memories, setMemories] = useState([]);
@@ -17,6 +20,24 @@ export default function Home() {
     } else {
       setMemories(existing);
     }
+
+    let cancelled = false;
+    async function refreshFromServer() {
+      try {
+        const remote = await fetchRemoteMemories();
+        if (cancelled) return;
+        setMemories((prev) => mergeMemories(prev, remote));
+      } catch {
+        // offline or Supabase unreachable — local memories still render fine
+      }
+    }
+
+    refreshFromServer();
+    const interval = setInterval(refreshFromServer, POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
   }, []);
 
   function handleComplete(memory) {

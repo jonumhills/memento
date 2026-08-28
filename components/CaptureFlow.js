@@ -222,7 +222,8 @@ export default function CaptureFlow({ onComplete, onClose }) {
     setStep(STEPS.NOTE);
   }
 
-  async function generateMemento() {
+  async function generateMemento(noteOverride) {
+    const finalNote = noteOverride !== undefined ? noteOverride : note;
     const capturedDate = new Date(meta.capturedAt);
     const title = generateTitle(capturedDate);
     const description = generateDescription(meta.eventName);
@@ -239,7 +240,7 @@ export default function CaptureFlow({ onComplete, onClose }) {
       id: uuidv4(),
       title,
       description,
-      note,
+      note: finalNote,
       eventName: meta.eventName,
       location: meta.location,
       capturedAt: meta.capturedAt,
@@ -280,6 +281,7 @@ export default function CaptureFlow({ onComplete, onClose }) {
       if (data.ok) {
         imageUrl = data.imageUrl;
         setSyncBadge("ok");
+        setMemory((prev) => (prev ? { ...prev, synced: true } : prev));
         onComplete({ ...m, synced: true });
       } else {
         setSyncBadge("failed");
@@ -297,8 +299,10 @@ export default function CaptureFlow({ onComplete, onClose }) {
       });
       const data = await res.json();
       if (data.ok) {
+        const hedera = { tokenId: data.tokenId, serial: data.serial, txId: data.txId };
         setMintBadge("ok");
-        onComplete({ ...m, hedera: { tokenId: data.tokenId, serial: data.serial, txId: data.txId } });
+        setMemory((prev) => (prev ? { ...prev, hedera } : prev));
+        onComplete({ ...m, hedera });
       } else {
         setMintBadge("failed");
       }
@@ -365,20 +369,13 @@ export default function CaptureFlow({ onComplete, onClose }) {
                   disabled={nfcStatus === "scanning"}
                   className="px-6 py-3 rounded-full bg-primary text-on-primary font-semibold hover:opacity-90 transition disabled:opacity-60 cursor-pointer"
                 >
-                  {nfcStatus === "scanning" ? "Scanning…" : "Scan NFC Tag"}
+                  {nfcStatus === "scanning" ? "Scanning… hold your phone near the tag" : "Scan NFC Tag"}
                 </button>
               ) : (
-                <button
-                  onClick={goToGreeting}
-                  className="px-6 py-3 rounded-full bg-primary text-on-primary font-semibold hover:opacity-90 transition cursor-pointer"
-                >
-                  Simulate Tap
-                </button>
-              )}
-
-              {!nfcSupported && (
-                <p className="mt-4 text-xs font-mono text-fg/40">
-                  Web NFC needs Chrome on Android — simulating the tap here.
+                <p className="mx-auto max-w-xs text-xs font-mono text-amber leading-relaxed">
+                  NFC reading isn't available in this browser/connection. It needs
+                  Chrome on Android over HTTPS (plain http:// on a LAN IP won't
+                  expose it) — try the deployed Vercel URL on your phone.
                 </p>
               )}
               {nfcStatus === "mismatch" && (
@@ -572,6 +569,15 @@ export default function CaptureFlow({ onComplete, onClose }) {
                 className="w-full py-3 rounded-full bg-primary text-on-primary font-semibold hover:opacity-90 transition cursor-pointer"
               >
                 Generate Memento
+              </button>
+              <button
+                onClick={() => {
+                  setNote("");
+                  generateMemento("");
+                }}
+                className="block mx-auto mt-4 text-sm font-mono text-fg/40 hover:text-fg transition cursor-pointer"
+              >
+                skip
               </button>
             </motion.div>
           )}
