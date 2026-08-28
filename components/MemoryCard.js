@@ -25,9 +25,14 @@ export default function MemoryCard({ memory }) {
           </p>
         )}
         {memory.hedera?.serial && (
-          <p className="mt-3 text-[11px] font-mono text-fg/40">
-            Minted on Hedera · #{memory.hedera.serial}
-          </p>
+          <a
+            href={`https://hashscan.io/testnet/token/${memory.hedera.tokenId}/${memory.hedera.serial}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 inline-flex items-center gap-1 text-[11px] font-mono text-primary-dim hover:text-primary underline underline-offset-2 transition"
+          >
+            Minted on Hedera · #{memory.hedera.serial} — view NFT ↗
+          </a>
         )}
       </div>
     </div>
