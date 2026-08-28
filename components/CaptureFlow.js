@@ -53,6 +53,7 @@ export default function CaptureFlow({ onComplete, onClose }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const nfcAbortRef = useRef(null);
+  const imageUrlRef = useRef(null);
 
   useEffect(() => {
     setNfcSupported(typeof window !== "undefined" && "NDEFReader" in window);
@@ -264,38 +265,48 @@ export default function CaptureFlow({ onComplete, onClose }) {
     setSaveState("saved");
 
     // Fire-and-forget: persist to Supabase, then mint on Hedera.
-    // Both are best-effort; failure just leaves local-only badges.
+    // Both are best-effort; failure just leaves local-only badges (retryable).
     syncAndMint(saved);
   }
 
-  async function syncAndMint(m) {
-    let imageUrl = null;
+  // 25s, not 9s — a full-size phone photo (base64-encoded) over a slow/mobile
+  // connection can genuinely take longer than a few seconds to upload.
+  const SYNC_TIMEOUT_MS = 25000;
+
+  async function trySync(m) {
+    setSyncBadge("pending");
     try {
       const res = await fetch("/api/memories", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(m),
-        signal: AbortSignal.timeout(9000),
+        signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
       });
       const data = await res.json();
       if (data.ok) {
-        imageUrl = data.imageUrl;
+        imageUrlRef.current = data.imageUrl;
         setSyncBadge("ok");
         setMemory((prev) => (prev ? { ...prev, synced: true } : prev));
         onComplete({ ...m, synced: true });
-      } else {
-        setSyncBadge("failed");
+        return data.imageUrl;
       }
-    } catch {
+      console.error("Supabase sync responded with an error:", data.error);
+      setSyncBadge("failed");
+    } catch (err) {
+      console.error("Supabase sync failed:", err);
       setSyncBadge("failed");
     }
+    return null;
+  }
 
+  async function tryMint(m, pointer) {
+    setMintBadge("pending");
     try {
       const res = await fetch("/api/mint", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: m.id, pointer: imageUrl || `memento:${m.id}` }),
-        signal: AbortSignal.timeout(9000),
+        body: JSON.stringify({ id: m.id, pointer: pointer || `memento:${m.id}` }),
+        signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
       });
       const data = await res.json();
       if (data.ok) {
@@ -303,12 +314,31 @@ export default function CaptureFlow({ onComplete, onClose }) {
         setMintBadge("ok");
         setMemory((prev) => (prev ? { ...prev, hedera } : prev));
         onComplete({ ...m, hedera });
-      } else {
-        setMintBadge("failed");
+        return;
       }
-    } catch {
+      console.error("Hedera mint responded with an error:", data.error);
+      setMintBadge("failed");
+    } catch (err) {
+      console.error("Hedera mint failed:", err);
       setMintBadge("failed");
     }
+  }
+
+  async function syncAndMint(m) {
+    const imageUrl = await trySync(m);
+    await tryMint(m, imageUrl);
+  }
+
+  function retrySync() {
+    if (!memory) return;
+    trySync(memory).then((imageUrl) => {
+      if (imageUrl && mintBadge !== "ok") tryMint(memory, imageUrl);
+    });
+  }
+
+  function retryMint() {
+    if (!memory) return;
+    tryMint(memory, imageUrlRef.current);
   }
 
   function handleShare() {
@@ -606,10 +636,20 @@ export default function CaptureFlow({ onComplete, onClose }) {
                 </button>
               </div>
               {saveState === "saved" && (
-                <div className="flex gap-3 mt-3 justify-center font-mono text-xs">
+                <div className="flex flex-wrap gap-3 mt-3 justify-center items-center font-mono text-xs">
                   <Badge label="Saved" state="ok" />
                   <Badge label="Supabase" state={syncBadge} />
+                  {syncBadge === "failed" && (
+                    <button onClick={retrySync} className="text-amber underline underline-offset-2 cursor-pointer">
+                      retry
+                    </button>
+                  )}
                   <Badge label="Hedera mint" state={mintBadge} />
+                  {mintBadge === "failed" && (
+                    <button onClick={retryMint} className="text-amber underline underline-offset-2 cursor-pointer">
+                      retry
+                    </button>
+                  )}
                 </div>
               )}
               {saveState === "saved" && (
