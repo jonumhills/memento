@@ -6,7 +6,7 @@ Built in a single session for DevFest DC 2026.
 
 ## What is the product
 
-Memento is a small web app that turns a photo from an event into a saved digital memory card. You take or upload a photo, the app pulls the location and time from it (or asks you, or falls back to the DevFest DC 2026 event), you add a short note, and it saves a finished card with the photo, event details, and note.
+Memento is a small web app that turns a photo from an event into a saved digital memory card. You take or upload a photo, the app pulls the location and time from it (or asks you, or falls back to the DevFest DC 2026 event), you add a short note, and it saves a finished card with the photo, event details, and note, while also saving the memory as an NFT etched into the Hedera blockchain so it has a permanent, verifiable record outside the app itself.
 
 ## What is an NFT
 
